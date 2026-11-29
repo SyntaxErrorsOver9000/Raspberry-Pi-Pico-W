@@ -1,0 +1,40 @@
+#make a device that will show what height you were at when you dropped it
+#acceleration of gravity=9.8m per second per second or 32 feet per second per second
+#velocity=the acceleration * time (feet per second or meter)
+#distance=velocity * time                                 
+import sys
+sys.path.append("/LIBS/libs")
+from imu import MPU6050
+from machine import I2C,Pin
+import time
+from ssd1306 import SSD1306_I2C
+
+i2c=I2C(0,sda=Pin(16),scl=Pin(17),freq=400000)
+mpu=MPU6050(i2c)
+
+i2c2=I2C(1,sda=Pin(2),scl=Pin(3),freq=400000)
+dsp=SSD1306_I2C(128,64,i2c2)
+dsp.fill(0)
+dsp.show()
+while True:
+    flag=0
+    dsp.text("Hold Still",0,0)
+    dsp.text("Ready to Drop",0,16)
+    dsp.show()
+    dsp.fill(0)
+    zAcceleration=round(mpu.accel.z,1)
+    tStart=time.ticks_ms()
+    while zAcceleration<=.95:
+        zAcceleration=mpu.accel.z
+        flag=1
+    tStop=time.ticks_ms()
+    tDrop=tStart-tStop
+    if flag==1:
+        tDropSeconds=tDrop*.001
+        height=round(16*tDropSeconds*tDropSeconds*12)
+        dsp.text("DROP DETECTED",0,0)
+        dsp.text("Height: "+str(height)+"In",0,16)
+        dsp.text("Drop Time: "+str(tDrop),0,26)
+        dsp.show()
+        time.sleep(5)
+        flag=0
